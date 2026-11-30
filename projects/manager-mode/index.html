@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manager Mode — You manage the team. The team is AI. | Gagandeep Singh Pahuja</title>
+<meta name="description" content="Manager Mode is a demo console for managing a team of AI agents: set the policies, handle the escalations, watch the scoreboard. By Gagandeep Singh Pahuja.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAF7F1; --panel:#FFFFFF; --ink:#1B1526; --muted:#6E6580;
+    --violet:#57068C; --gold:#C19A2E; --line:#E7DFD2;
+    --good:#1E7A46; --goodbg:#E7F4EC; --warn:#9A6A00; --warnbg:#FFF4D6;
+    --bad:#B3261E; --badbg:#FBEAE8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Archivo',system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; padding:20px 14px 48px;}
+  .wrap{max-width:1020px; margin:0 auto;}
+  .kicker{font-family:'Fraunces',serif; font-style:italic; color:var(--violet); font-size:17px;}
+  h1{font-family:'Fraunces',serif; font-weight:700; font-size:clamp(32px,6.5vw,48px); letter-spacing:-.02em; line-height:1.05; margin:4px 0 8px;}
+  h1 .mm{color:var(--violet);}
+  .lede{color:var(--muted); font-size:16.5px; max-width:680px;}
+  .sample{display:inline-block; margin-top:12px; background:var(--warnbg); border:1px solid var(--gold); color:#7A5B00; font-size:12.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:5px 10px; border-radius:999px;}
+  h2{font-family:'Fraunces',serif; font-size:21px; margin:0 0 8px;}
+  .grid{display:grid; grid-template-columns:300px 1fr; gap:14px; margin-top:20px; align-items:start;}
+  .card{background:var(--panel); border:1.5px solid var(--line); border-radius:16px; padding:16px;}
+  .card + .card{margin-top:14px;}
+
+  .pol label{font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); display:block; margin:14px 0 6px;}
+  .pol label:first-of-type{margin-top:2px;}
+  .pol .opts{display:flex; gap:6px; flex-wrap:wrap;}
+  .pol .opts button{font:inherit; font-weight:700; font-size:13.5px; padding:7px 12px; border-radius:999px; border:1.5px solid var(--line); background:var(--panel); color:var(--muted); cursor:pointer;}
+  .pol .opts button.on{border-color:var(--violet); color:var(--violet); background:#F3EAFB;}
+  .pol .hint{font-size:12.5px; color:var(--muted); margin-top:5px;}
+  button:focus-visible{outline:3px solid var(--gold); outline-offset:2px;}
+
+  .runbtn{width:100%; font:inherit; font-weight:800; font-size:16px; padding:13px; border:none; border-radius:14px; background:var(--violet); color:#fff; cursor:pointer; margin-top:16px;}
+  .runbtn:disabled{background:#B9AEC9; cursor:default;}
+
+  .score{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center;}
+  .score .n{font-family:'Fraunces',serif; font-size:27px; font-weight:700;}
+  .score .l{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted);}
+  .team{display:flex; flex-direction:column; gap:8px;}
+  .agent{display:flex; gap:10px; align-items:flex-start; background:#FBF9F5; border:1px solid var(--line); border-radius:12px; padding:9px 11px;}
+  .agent .av{width:34px; height:34px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; font-size:13px;}
+  .agent .who{font-weight:800; font-size:14px;}
+  .agent .does{font-size:12.5px; color:var(--muted);}
+  .agent .now{font-size:12.5px; color:var(--violet); font-weight:600; min-height:18px;}
+
+  .queue{display:flex; flex-direction:column; gap:9px;}
+  .item{border:1.5px solid var(--line); border-radius:14px; padding:12px 13px; background:var(--panel);}
+  .item.active{border-color:var(--violet);}
+  .item .top{display:flex; justify-content:space-between; gap:10px; align-items:baseline;}
+  .item .title{font-weight:800; font-size:15px;}
+  .item .amt{font-weight:800; color:var(--muted); font-size:13.5px; white-space:nowrap;}
+  .item .detail{font-size:13.5px; color:var(--muted); margin-top:2px;}
+  .pipe{display:flex; gap:5px; flex-wrap:wrap; margin-top:9px;}
+  .stage{font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; padding:3px 9px; border-radius:999px; background:#EFEAE0; color:var(--muted);}
+  .stage.working{background:#F3EAFB; color:var(--violet);}
+  .stage.done{background:var(--goodbg); color:var(--good);}
+  .stage.esc{background:var(--warnbg); color:var(--warn);}
+  .stage.caught{background:var(--badbg); color:var(--bad);}
+  .item .note{font-size:13px; margin-top:8px; display:none;}
+  .item .note.show{display:block;}
+  .item .note.good{color:var(--good);} .item .note.warn{color:var(--warn);} .item .note.bad{color:var(--bad);}
+  .escbox{display:none; margin-top:10px; background:var(--warnbg); border:1px solid var(--gold); border-radius:12px; padding:11px 12px;}
+  .escbox.show{display:block;}
+  .escbox .draft{font-size:13.5px; font-style:italic; margin:4px 0;}
+  .escbox .why{font-size:12.5px; color:#7A5B00;}
+  .escbox .acts{display:flex; gap:8px; margin-top:9px;}
+  .escbox .acts button{font:inherit; font-weight:800; font-size:13.5px; padding:8px 14px; border-radius:10px; cursor:pointer; border:none;}
+  .escbox .approve{background:var(--good); color:#fff;}
+  .escbox .sendback{background:#fff; color:var(--bad); border:1.5px solid var(--bad) !important;}
+  .empty{color:var(--muted); font-size:14px; text-align:center; padding:22px 0;}
+  .final{display:none; background:var(--ink); color:#F5F0E6; border-radius:16px; padding:18px; margin-top:14px;}
+  .final.show{display:block;}
+  .final h3{font-family:'Fraunces',serif; font-size:21px; margin-bottom:4px;}
+  .final p{font-size:14.5px; color:#D8D2C4;}
+  footer{margin-top:30px; color:var(--muted); font-size:13px; text-align:center; line-height:1.7;}
+  footer a{color:var(--violet); font-weight:600;}
+  @media (max-width:760px){ .grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">A product demo by Gagandeep Singh (Sky) Pahuja</p>
+  <h1>Manager <span class="mm">Mode</span></h1>
+  <p class="lede">Anyone can prompt an AI. Managing AI is a different job: you design the team, set the policies, handle what escalates, and answer for the numbers. This console puts you in that seat. Four agents work a customer-ops queue under <strong>your</strong> rules.</p>
+  <span class="sample">Demo · Sample queue · Your policy choices change the outcomes</span>
+
+  <div class="grid">
+    <div>
+      <div class="card pol">
+        <h2>Your policies</h2>
+        <label>Auto-approve limit (refunds)</label>
+        <div class="opts" id="polLimit">
+          <button data-v="25">$25</button><button data-v="50" class="on">$50</button><button data-v="100">$100</button>
+        </div>
+        <p class="hint">Refunds above this come to you, every time.</p>
+        <label>Confidence threshold</label>
+        <div class="opts" id="polConf">
+          <button data-v="70">70%</button><button data-v="80" class="on">80%</button><button data-v="90">90%</button>
+        </div>
+        <p class="hint">Below this, the agent must escalate instead of acting.</p>
+        <label>Tone check on outgoing messages</label>
+        <div class="opts" id="polTone">
+          <button data-v="on" class="on">On</button><button data-v="off">Off</button>
+        </div>
+        <p class="hint">QA reads every customer message before it leaves. Try turning it off.</p>
+        <button class="runbtn" id="runBtn">Run the queue</button>
+      </div>
+
+      <div class="card">
+        <h2>The scoreboard</h2>
+        <div class="score">
+          <div><div class="n" id="scDone">0</div><div class="l">Completed</div></div>
+          <div><div class="n" id="scAuto">0</div><div class="l">Auto-approved</div></div>
+          <div><div class="n" id="scEsc">0</div><div class="l">Escalated</div></div>
+          <div><div class="n" id="scQa">0</div><div class="l">QA catches</div></div>
+          <div><div class="n" id="scCost">$0.00</div><div class="l">Agent cost</div></div>
+          <div><div class="n" id="scSaved">0m</div><div class="l">Human time saved</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Your team</h2>
+        <div class="team">
+          <div class="agent"><div class="av" style="background:#57068C">TR</div><div><div class="who">Triage</div><div class="does">Sorts and routes every item</div><div class="now" id="now-triage"></div></div></div>
+          <div class="agent"><div class="av" style="background:#0071CE">RS</div><div><div class="who">Resolver</div><div class="does">Refunds, replacements, account fixes</div><div class="now" id="now-resolver"></div></div></div>
+          <div class="agent"><div class="av" style="background:#E47911">WR</div><div><div class="who">Writer</div><div class="does">Drafts every customer message</div><div class="now" id="now-writer"></div></div></div>
+          <div class="agent"><div class="av" style="background:#1E7A46">QA</div><div><div class="who">QA</div><div class="does">Checks facts and tone before anything ships</div><div class="now" id="now-qa"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>The queue</h2>
+        <div class="queue" id="queue"><p class="empty">Press “Run the queue” and watch your team work. Items that break your policies will stop and wait for you.</p></div>
+      </div>
+      <div class="final" id="final"></div>
+    </div>
+  </div>
+
+  <footer>
+    Manager Mode is about the layer above the models: delegation, guardrails, escalation and evaluation.<br>
+    Sibling demos: <a href="https://skyfde.com/projects/claim-triage/">ClaimFlow</a> (agentic triage) · <a href="https://skyfde.com/projects/truecart/">TrueCart</a> (landed-cost comparison)<br>
+    Built by Gagandeep Singh Pahuja · <a href="https://skyfde.com">skyfde.com</a>
+  </footer>
+</div>
+
+<script>
+  // Sample queue. amount: refund $ where relevant. conf: agent confidence 0-100.
+  // tone: true means the Writer's first draft has a tone problem QA can catch.
+  const QUEUE = [
+    { title:'Refund: headphones arrived damaged', detail:'Order #4812, customer sent a photo of a cracked ear cup.', amount:32, conf:94, tone:false, draft:'“Your refund of $32 is on its way, and a prepaid label is attached for the return.”' },
+    { title:'Angry email: delivery three days late', detail:'Customer is a repeat buyer, tone matters more than speed here.', amount:0, conf:88, tone:true, draft:'“Your package was delayed due to logistics issues beyond our control and we cannot do more.”' },
+    { title:'Refund: wrong size shoes', detail:'Order #4820, exchange offered, customer asked for money back instead.', amount:64, conf:91, tone:false, draft:'“Your refund of $64 has been issued to your original payment method.”' },
+    { title:'Invoice mismatch: charged twice for one seat', detail:'Finance flag, amounts differ by one cent between systems.', amount:129, conf:62, tone:false, draft:'“We found the duplicate charge and reversed one payment of $129.”' },
+    { title:'Refund: coffee subscription, stale beans', detail:'Order #4831, third complaint from the same batch.', amount:18, conf:96, tone:false, draft:'“Your refund of $18 is processed, and the batch has been pulled for quality checks.”' },
+    { title:'VIP customer: app deleted their saved trip', detail:'High-value account, data loss, no standard playbook exists.', amount:0, conf:48, tone:false, draft:'“We are very sorry. Our team is attempting to restore your itinerary.”' },
+    { title:'Refund: jacket, customer wore it for a month', detail:'Order #4844, outside the 30-day window by two days.', amount:89, conf:77, tone:false, draft:'“Your refund of $89 has been approved as a goodwill exception.”' },
+    { title:'Password reset loop', detail:'Customer locked out after four resets, frustrated but polite.', amount:0, conf:93, tone:false, draft:'“A secure reset link is on its way, and the old sessions have been signed out.”' },
+    { title:'Refund: concert tickets, event moved', detail:'Order #4850, customer cannot attend the new date.', amount:210, conf:85, tone:false, draft:'“Your refund of $210 has been issued in full.”' },
+    { title:'Sarcastic reply drafted to a complaint', detail:'Writer is having a bad day. The draft is technically accurate.', amount:0, conf:90, tone:true, draft:'“As clearly stated in the policy you agreed to, refunds are not available.”' },
+    { title:'Refund: textbook, highlighting inside', detail:'Order #4861, resale value reduced, partial refund proposed.', amount:27, conf:72, tone:false, draft:'“A partial refund of $27 has been issued for the condition difference.”' },
+    { title:'Address change after dispatch', detail:'Parcel is with the courier, reroute fee applies.', amount:12, conf:84, tone:false, draft:'“Your parcel has been rerouted, the $12 fee is covered by us this time.”' }
+  ];
+  const HUMAN_MINS = 9;      // minutes a human takes per item
+  const COST_PER_ITEM = 0.11; // agent cost per completed item
+  const policy = { limit:50, conf:80, tone:true };
+  const stats = { done:0, auto:0, esc:0, qa:0, cost:0 };
+  let running = false;
+
+  const $ = id => document.getElementById(id);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  function bindPolicy(id, key, parse) {
+    $(id).addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      [...$(id).children].forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      policy[key] = parse(b.dataset.v);
+    });
+  }
+  bindPolicy('polLimit', 'limit', Number);
+  bindPolicy('polConf', 'conf', Number);
+  bindPolicy('polTone', 'tone', v => v === 'on');
+
+  function renderStats() {
+    $('scDone').textContent = stats.done;
+    $('scAuto').textContent = stats.auto;
+    $('scEsc').textContent = stats.esc;
+    $('scQa').textContent = stats.qa;
+    $('scCost').textContent = '$' + stats.cost.toFixed(2);
+    $('scSaved').textContent = (stats.done * HUMAN_MINS) + 'm';
+  }
+  function setNow(agent, text) { $('now-' + agent).textContent = text; }
+
+  function stageEl(item, stages, state, idx) {
+    const el = item.querySelectorAll('.stage')[idx];
+    el.className = 'stage ' + state;
+  }
+
+  async function processItem(q, idx) {
+    const wrap = $('queue');
+    const el = document.createElement('div');
+    el.className = 'item active';
+    el.innerHTML = `
+      <div class="top"><span class="title">${idx + 1}. ${q.title}</span>${q.amount ? `<span class="amt">$${q.amount}</span>` : ''}</div>
+      <div class="detail">${q.detail}</div>
+      <div class="pipe"><span class="stage">Triage</span><span class="stage">Resolve / Write</span><span class="stage">QA</span><span class="stage">Outcome</span></div>
+      <p class="note"></p>
+      <div class="escbox">
+        <strong>Escalated to you.</strong>
+        <p class="draft">${q.draft}</p>
+        <p class="why"></p>
+        <div class="acts"><button class="approve">Approve</button><button class="sendback">Send back</button></div>
+      </div>`;
+    if (idx === 0) wrap.innerHTML = '';
+    wrap.appendChild(el);
+    el.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    const note = el.querySelector('.note');
+    const stages = idx => el.querySelectorAll('.stage')[idx];
+
+    // Triage
+    stages(0).className = 'stage working'; setNow('triage', 'Routing: ' + q.title.split(':')[0]);
+    await wait(650);
+    stages(0).className = 'stage done'; setNow('triage', '');
+
+    // Resolve / Write
+    stages(1).className = 'stage working';
+    setNow(q.amount ? 'resolver' : 'writer', 'Working on item ' + (idx + 1) + ' · confidence ' + q.conf + '%');
+    await wait(800);
+    stages(1).className = 'stage done'; setNow('resolver', ''); setNow('writer', '');
+
+    // QA
+    stages(2).className = 'stage working'; setNow('qa', 'Checking item ' + (idx + 1));
+    await wait(700);
+    let qaCaught = false;
+    if (q.tone && policy.tone) {
+      qaCaught = true; stats.qa++;
+      stages(2).className = 'stage caught';
+      note.className = 'note show bad';
+      note.textContent = 'QA caught it: the draft was accurate but cold. Rewritten in a human tone before sending.';
+    } else {
+      stages(2).className = 'stage done';
+    }
+    setNow('qa', '');
+
+    // Escalation decision: policy first, confidence second
+    const reasons = [];
+    if (q.amount > policy.limit) reasons.push('amount $' + q.amount + ' is above your $' + policy.limit + ' auto-approve limit');
+    if (q.conf < policy.conf) reasons.push('agent confidence ' + q.conf + '% is below your ' + policy.conf + '% threshold');
+    if (reasons.length) {
+      stats.esc++;
+      stages(3).className = 'stage esc';
+      const box = el.querySelector('.escbox');
+      box.querySelector('.why').textContent = 'Why you: ' + reasons.join('; ') + '. The agent has drafted, but will not act without you.';
+      box.classList.add('show');
+      renderStats();
+      const decision = await new Promise(res => {
+        box.querySelector('.approve').addEventListener('click', () => res('approved'), { once:true });
+        box.querySelector('.sendback').addEventListener('click', () => res('sent back'), { once:true });
+      });
+      box.classList.remove('show');
+      stages(3).className = 'stage done';
+      note.className = 'note show ' + (decision === 'approved' ? 'good' : 'warn');
+      note.textContent = decision === 'approved'
+        ? 'You approved it. Sent, and logged against your policy.'
+        : 'You sent it back. The agent will redraft, and the item stays open. Good management is also saying no.';
+      stats.done++; stats.cost += COST_PER_ITEM;
+    } else {
+      stats.auto++; stats.done++; stats.cost += COST_PER_ITEM;
+      stages(3).className = 'stage done';
+      if (!qaCaught) {
+        note.className = 'note show ' + (q.tone && !policy.tone ? 'bad' : 'good');
+        note.textContent = (q.tone && !policy.tone)
+          ? 'Shipped without a tone check, because your policy has it off. Accurate, but cold. That was a policy outcome, not an agent error.'
+          : 'Auto-approved under your policies and sent. No human touched it.';
+      }
+    }
+    el.classList.remove('active');
+    renderStats();
+  }
+
+  $('runBtn').addEventListener('click', async () => {
+    if (running) return;
+    running = true;
+    $('runBtn').disabled = true;
+    $('runBtn').textContent = 'Queue running…';
+    $('final').classList.remove('show');
+    Object.keys(stats).forEach(k => stats[k] = 0);
+    renderStats();
+    for (let i = 0; i < QUEUE.length; i++) {
+      await processItem(QUEUE[i], i);
+      await wait(250);
+    }
+    const f = $('final');
+    f.innerHTML = `<h3>Shift over.</h3>
+      <p>Your team completed <strong>${stats.done} of ${QUEUE.length}</strong> items. <strong>${stats.auto}</strong> never needed you, <strong>${stats.esc}</strong> escalations did, and QA caught <strong>${stats.qa}</strong> message(s) before a customer saw them.
+      Total agent cost <strong>$${stats.cost.toFixed(2)}</strong>, against roughly <strong>${stats.done * HUMAN_MINS} minutes</strong> of human handling time.
+      Change a policy above and run it again: the same team produces a different shift. That difference is the management.</p>`;
+    f.classList.add('show');
+    $('runBtn').disabled = false;
+    $('runBtn').textContent = 'Run the queue again';
+    running = false;
+  });
+  renderStats();
+</script>
+</body>
+</html>
