@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrueCart — The total you actually pay, compared | Gagandeep Singh Pahuja</title>
+<meta name="description" content="TrueCart compares the landed total (price + shipping + tax − loyalty) for the same basket across Target, Walmart and Amazon. A demo by Gagandeep Singh Pahuja.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAF7F1; --panel:#FFFFFF; --ink:#1B1526; --muted:#6E6580;
+    --violet:#57068C; --gold:#C19A2E; --line:#E7DFD2;
+    --target:#CC0000; --walmart:#0071CE; --amazon:#E47911;
+    --good:#1E7A46; --goodbg:#E7F4EC;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Archivo',system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; padding:20px 14px 48px;}
+  .wrap{max-width:880px; margin:0 auto;}
+  .kicker{font-family:'Fraunces',serif; font-style:italic; color:var(--violet); font-size:17px;}
+  h1{font-family:'Fraunces',serif; font-weight:700; font-size:clamp(34px,7vw,52px); letter-spacing:-.02em; line-height:1.05; margin:4px 0 8px;}
+  h1 .tc{color:var(--violet);}
+  .lede{color:var(--muted); font-size:17px; max-width:640px;}
+  .sample{display:inline-block; margin-top:12px; background:#FFF4D6; border:1px solid var(--gold); color:#7A5B00; font-size:12.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:5px 10px; border-radius:999px;}
+  h2{font-family:'Fraunces',serif; font-size:24px; margin:30px 0 6px;}
+  .sub{color:var(--muted); font-size:14.5px; margin-bottom:12px;}
+
+  .toggles{display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 4px;}
+  .toggles button{font:inherit; font-weight:700; font-size:14px; padding:9px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--panel); color:var(--muted); cursor:pointer;}
+  .toggles button.on{border-color:var(--violet); color:var(--violet); background:#F3EAFB;}
+  .toggles button:focus-visible, .verdict button:focus-visible{outline:3px solid var(--gold); outline-offset:2px;}
+
+  .stores{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;}
+  .store{background:var(--panel); border:1.5px solid var(--line); border-radius:16px; padding:16px 14px; position:relative;}
+  .store.win{border-color:var(--good); box-shadow:0 6px 24px rgba(30,122,70,.12);}
+  .store .name{font-weight:800; font-size:17px; display:flex; align-items:center; gap:8px;}
+  .dot{width:11px; height:11px; border-radius:50%; flex:none;}
+  .winbadge{position:absolute; top:-11px; right:12px; background:var(--good); color:#fff; font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; padding:3px 9px; border-radius:999px; display:none;}
+  .store.win .winbadge{display:block;}
+  .store .total{font-family:'Fraunces',serif; font-size:34px; font-weight:700; margin:6px 0 2px;}
+  .store .rows{font-size:13px; color:var(--muted); border-top:1px dashed var(--line); margin-top:8px; padding-top:8px;}
+  .store .rows div{display:flex; justify-content:space-between; padding:1.5px 0;}
+  .store .rows .disc{color:var(--good); font-weight:600;}
+
+  .verdict{background:var(--ink); color:#F5F0E6; border-radius:16px; padding:18px; margin-top:16px;}
+  .verdict h3{font-family:'Fraunces',serif; font-size:21px; margin-bottom:4px;}
+  .verdict p{font-size:14.5px; color:#D8D2C4;}
+  .verdict strong{color:#fff;}
+  .verdict .splitline{margin-top:10px; border-top:1px solid #3A3350; padding-top:10px;}
+
+  .tablewrap{overflow-x:auto; background:var(--panel); border:1.5px solid var(--line); border-radius:16px; margin-top:6px;}
+  table{width:100%; border-collapse:collapse; font-size:14.5px; min-width:560px;}
+  th, td{padding:10px 12px; text-align:right; border-bottom:1px solid var(--line);}
+  th:first-child, td:first-child{text-align:left;}
+  thead th{font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted);}
+  tbody tr:last-child td{border-bottom:none;}
+  td.best{background:var(--goodbg); font-weight:800; color:var(--good); border-radius:6px;}
+  .taxflag{font-size:11px; color:var(--muted); display:block; font-weight:400;}
+
+  .rules{background:var(--panel); border:1.5px solid var(--line); border-radius:16px; padding:16px; font-size:14px; color:var(--muted); margin-top:6px;}
+  .rules li{margin:4px 0 4px 18px;}
+  footer{margin-top:30px; color:var(--muted); font-size:13px; text-align:center; line-height:1.7;}
+  footer a{color:var(--violet); font-weight:600;}
+  @media (max-width:640px){ .stores{grid-template-columns:1fr;} .store .total{font-size:30px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">A product demo by Gagandeep Singh (Sky) Pahuja</p>
+  <h1>True<span class="tc">Cart</span></h1>
+  <p class="lede">Comparison sites rank the sticker price. TrueCart ranks the <strong>landed total</strong>: item price + shipping + tax − loyalty discount, for the same basket at Target, Walmart and Amazon. The cheapest shelf is often not the cheapest checkout.</p>
+  <span class="sample">Demo · Sample prices, Nov 2026 · Rules stated below</span>
+
+  <div class="toggles" role="group" aria-label="Memberships">
+    <button id="tgRed" aria-pressed="false">Target RedCard · 5% off</button>
+    <button id="tgWplus" aria-pressed="false">Walmart+ · free shipping</button>
+    <button id="tgPrime" aria-pressed="false">Amazon Prime · free shipping</button>
+  </div>
+  <p class="sub">Tap your memberships on or off. Every total on the page recalculates, including whether splitting the basket across stores actually pays.</p>
+
+  <div class="stores" id="stores"></div>
+
+  <div class="verdict" id="verdict"></div>
+
+  <h2>The basket, item by item</h2>
+  <p class="sub">Ten everyday items. The green cell is the lowest shelf price for that item. Tax is New York City 8.875% and applies to household goods only, groceries are exempt, as they are in New York.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Item</th><th>Target</th><th>Walmart</th><th>Amazon</th></tr></thead>
+      <tbody id="items"></tbody>
+    </table>
+  </div>
+
+  <h2>The rules behind the totals</h2>
+  <div class="rules">
+    <ul>
+      <li><strong>Shipping:</strong> free at $35+ per store. Below that, Target $5.99, Walmart $5.99, Amazon $6.99. Walmart+ and Prime make their store's shipping free at any size.</li>
+      <li><strong>Tax:</strong> 8.875% (NYC) on household items only, calculated after any RedCard discount.</li>
+      <li><strong>RedCard:</strong> 5% off the Target merchandise subtotal.</li>
+      <li><strong>Split basket:</strong> every item bought at its cheapest store, but each store used charges its own shipping on its own subtotal. That is where split baskets usually die.</li>
+    </ul>
+  </div>
+
+  <footer>
+    TrueCart is the cross-retailer evolution of <a href="https://skyfde.com/projects/truebasket/">TrueBasket</a>, which audits one retailer's basket.<br>
+    Built by Gagandeep Singh Pahuja · <a href="https://skyfde.com">skyfde.com</a>
+  </footer>
+</div>
+
+<script>
+  const TAX = 0.08875;
+  const STORES = [
+    { id:'target',  name:'Target',  color:'#CC0000', shipFee:5.99 },
+    { id:'walmart', name:'Walmart', color:'#0071CE', shipFee:5.99 },
+    { id:'amazon',  name:'Amazon',  color:'#E47911', shipFee:6.99 }
+  ];
+  // [name, taxable, target, walmart, amazon] — sample prices
+  const ITEMS = [
+    ['Tide liquid detergent, 92 oz', true,  14.99, 15.98, 16.49],
+    ['Colgate Total toothpaste',     true,   5.29,  4.48,  4.99],
+    ['Dove shampoo, 12 oz',          true,   6.49,  6.98,  6.29],
+    ['Cheerios, 18 oz',              false,  3.99,  4.28,  4.49],
+    ['Organic milk, 64 oz',          false,  4.49,  4.28,  4.99],
+    ['Eggs, dozen',                  false,  3.59,  3.79,  3.29],
+    ['Basmati rice, 4 lb',           false,  5.49,  5.24,  5.79],
+    ['Ground coffee, 12 oz',         false, 10.49,  9.98,  9.49],
+    ['Paper towels, 6 rolls',        true,   8.49,  8.98,  8.29],
+    ['Chicken breast, 2 lb',         false,  7.98,  7.48,  8.49]
+  ];
+  const member = { red:false, wplus:false, prime:false };
+  const money = n => '$' + n.toFixed(2);
+
+  function shipping(storeId, subtotal) {
+    if (subtotal <= 0) return 0;
+    if (storeId === 'walmart' && member.wplus) return 0;
+    if (storeId === 'amazon' && member.prime) return 0;
+    if (subtotal >= 35) return 0;
+    return STORES.find(s => s.id === storeId).shipFee;
+  }
+
+  function storeTotals() {
+    return STORES.map((s, si) => {
+      let sub = 0, taxable = 0;
+      ITEMS.forEach(it => { sub += it[2 + si]; if (it[1]) taxable += it[2 + si]; });
+      let discount = 0;
+      if (s.id === 'target' && member.red) { discount = sub * 0.05; }
+      const taxBase = taxable - (discount > 0 ? taxable * 0.05 : 0);
+      const tax = taxBase * TAX;
+      const ship = shipping(s.id, sub);
+      return { ...s, sub, discount, tax, ship, total: sub - discount + tax + ship };
+    });
+  }
+
+  function splitTotals() {
+    const per = { target:{sub:0,taxable:0}, walmart:{sub:0,taxable:0}, amazon:{sub:0,taxable:0} };
+    ITEMS.forEach(it => {
+      const prices = [it[2], it[3], it[4]];
+      const bi = prices.indexOf(Math.min(...prices));
+      const sid = STORES[bi].id;
+      per[sid].sub += prices[bi];
+      if (it[1]) per[sid].taxable += prices[bi];
+    });
+    let items = 0, tax = 0, ship = 0, used = 0;
+    Object.entries(per).forEach(([sid, v]) => {
+      if (v.sub === 0) return;
+      used++;
+      items += v.sub;
+      let taxable = v.taxable;
+      if (sid === 'target' && member.red) { items -= v.sub * 0.05; taxable -= v.taxable * 0.05; }
+      tax += taxable * TAX;
+      ship += shipping(sid, v.sub);
+    });
+    return { total: items + tax + ship, ship, used };
+  }
+
+  function render() {
+    const totals = storeTotals();
+    const winTotal = Math.min(...totals.map(t => t.total));
+    document.getElementById('stores').innerHTML = totals.map(t => `
+      <div class="store ${t.total === winTotal ? 'win' : ''}">
+        <span class="winbadge">Cheapest total</span>
+        <div class="name"><span class="dot" style="background:${t.color}"></span>${t.name}</div>
+        <div class="total">${money(t.total)}</div>
+        <div class="rows">
+          <div><span>Merchandise</span><span>${money(t.sub)}</span></div>
+          ${t.discount ? `<div class="disc"><span>RedCard 5%</span><span>−${money(t.discount)}</span></div>` : ''}
+          <div><span>Shipping</span><span>${t.ship === 0 ? 'Free' : money(t.ship)}</span></div>
+          <div><span>Tax (household only)</span><span>${money(t.tax)}</span></div>
+        </div>
+      </div>`).join('');
+
+    const winner = totals.find(t => t.total === winTotal);
+    const stickerWinner = totals.reduce((a, b) => (a.sub < b.sub ? a : b));
+    const split = splitTotals();
+    const splitDiff = split.total - winTotal;
+    document.getElementById('verdict').innerHTML = `
+      <h3>Verdict: ${winner.name} wins this basket at ${money(winner.total)}</h3>
+      <p>${stickerWinner.id === winner.id
+        ? `Here the cheapest shelf also gives the cheapest checkout, but the gap is set by tax and discounts, not the sticker.`
+        : `Note the trap: ${stickerWinner.name} has the cheapest shelf subtotal (${money(stickerWinner.sub)}), yet ${winner.name} is cheaper at checkout. The sticker ranking and the truth point at different stores.`}</p>
+      <p class="splitline"><strong>Split the basket?</strong> Buying each item at its cheapest store totals <strong>${money(split.total)}</strong> across ${split.used} checkouts (${split.ship === 0 ? 'no shipping with your memberships' : money(split.ship) + ' of combined shipping'}).
+      ${splitDiff < -0.005 ? `That <strong>beats</strong> the best single store by ${money(-splitDiff)}, worth it if you accept ${split.used} deliveries.`
+        : splitDiff > 0.005 ? `That is <strong>${money(splitDiff)} worse</strong> than one store. Per-item savings are real, per-store shipping eats them. This is the number no comparison site shows you.`
+        : `That exactly matches the best single store, so convenience wins.`}</p>`;
+
+    document.getElementById('items').innerHTML = ITEMS.map(it => {
+      const prices = [it[2], it[3], it[4]];
+      const best = Math.min(...prices);
+      const cells = prices.map(p => `<td class="${p === best ? 'best' : ''}">${money(p)}</td>`).join('');
+      return `<tr><td>${it[0]}<span class="taxflag">${it[1] ? 'Household · taxed' : 'Grocery · tax-exempt'}</span></td>${cells}</tr>`;
+    }).join('');
+  }
+
+  const bind = (id, key) => {
+    const el = document.getElementById(id);
+    el.addEventListener('click', () => {
+      member[key] = !member[key];
+      el.classList.toggle('on', member[key]);
+      el.setAttribute('aria-pressed', String(member[key]));
+      render();
+    });
+  };
+  bind('tgRed', 'red'); bind('tgWplus', 'wplus'); bind('tgPrime', 'prime');
+  render();
+</script>
+</body>
+</html>
