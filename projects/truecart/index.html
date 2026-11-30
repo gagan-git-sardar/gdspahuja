@@ -70,7 +70,7 @@
   <p class="kicker">A product demo by Gagandeep Singh (Sky) Pahuja</p>
   <h1>True<span class="tc">Cart</span></h1>
   <p class="lede">Comparison sites rank the sticker price. TrueCart ranks the <strong>landed total</strong>: item price + shipping + tax − loyalty discount, for the same basket at Target, Walmart and Amazon. The cheapest shelf is often not the cheapest checkout.</p>
-  <span class="sample">Demo · Sample prices, Nov 2026 · Rules stated below</span>
+  <span class="sample" id="priceBadge">Demo · Sample prices, Nov 2026 · Rules stated below</span>
 
   <div class="toggles" role="group" aria-label="Memberships">
     <button id="tgRed" aria-pressed="false">Target RedCard · 5% off</button>
@@ -115,8 +115,9 @@
     { id:'walmart', name:'Walmart', color:'#0071CE', shipFee:5.99 },
     { id:'amazon',  name:'Amazon',  color:'#E47911', shipFee:6.99 }
   ];
-  // [name, taxable, target, walmart, amazon] — sample prices
-  const ITEMS = [
+  // [name, taxable, target, walmart, amazon] — fallback sample prices.
+  // Replaced at load time by prices.json when the daily checked prices exist.
+  let ITEMS = [
     ['Tide liquid detergent, 92 oz', true,  14.99, 15.98, 16.49],
     ['Colgate Total toothpaste',     true,   5.29,  4.48,  4.99],
     ['Dove shampoo, 12 oz',          true,   6.49,  6.98,  6.29],
@@ -223,6 +224,30 @@
   };
   bind('tgRed', 'red'); bind('tgWplus', 'wplus'); bind('tgPrime', 'prime');
   render();
+
+  // Checked prices: a small prices.json sits next to this page, written by a
+  // daily fetch (parallel.ai) running outside the page, so no API key ever
+  // lives in the page. If it is missing or fails validation, the labelled
+  // sample prices above stay exactly as they are.
+  fetch('prices.json', { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      if (!data || !Array.isArray(data.items) || data.items.length !== ITEMS.length) return;
+      const valid = data.items.every((row, i) =>
+        Array.isArray(row) && row[0] === ITEMS[i][0] &&
+        [2, 3, 4].every(c => typeof row[c] === 'number' && row[c] > 0 && row[c] < 500));
+      if (!valid) return;
+      ITEMS = data.items;
+      const when = new Date(data.checked_at);
+      const badge = document.getElementById('priceBadge');
+      if (badge && !isNaN(when)) {
+        badge.textContent = 'Demo · Prices checked ' +
+          when.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+          ' via parallel.ai · Rules stated below';
+      }
+      render();
+    })
+    .catch(() => {});
 </script>
 </body>
 </html>
