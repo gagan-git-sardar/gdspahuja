@@ -61,7 +61,7 @@ const app = document.getElementById('app');
 const myId = localStorage.getItem('wl_id') || Math.random().toString(36).slice(2,9);
 localStorage.setItem('wl_id', myId);
 let myName = localStorage.getItem('wl_name') || '';
-let state = {phase:'lobby', queue:[], scores:{}, feed:[], game:null, seated:[], announce:'', mission:null};
+let state = {phase:'lobby', queue:[], scores:{}, feed:[], game:null, seated:[], overflow:[], announce:'', mission:null};
 let client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {clientId:'wl-'+myId+'-'+Math.random().toString(36).slice(2,6)});
 client.on('connect', ()=>{ client.subscribe(TOPIC+'/state'); client.subscribe(TOPIC+'/event'); render(); });
 client.on('message', (topic, payload)=>{
@@ -76,7 +76,7 @@ function sendEvent(ev){ client.publish(TOPIC+'/event', JSON.stringify(ev)); }
 function feed(text){ state.feed.unshift(text); state.feed = state.feed.slice(0,6); }
 function handleEvent(ev){
   if(ev.type==='join'){
-    if(!state.queue.find(q=>q.id===ev.id) && !state.seated.find(q=>q.id===ev.id)){
+    if(!state.queue.find(q=>q.id===ev.id) && !state.seated.find(q=>q.id===ev.id) && !(state.overflow||[]).find(q=>q.id===ev.id)){
       state.queue.push({id:ev.id, name:ev.name});
       state.scores[ev.id] = state.scores[ev.id] || {name:ev.name, coins:0};
       feed(ev.name + ' joined the line at #' + state.queue.length);
@@ -118,9 +118,14 @@ function renderGuest(){
   const seated = state.seated.find(q=>q.id===myId);
   const coins = (state.scores[myId]||{}).coins || 0;
   let head = '';
-  if(state.phase==='finale' || seated){
+  const overflowed = (state.overflow||[]).find(q=>q.id===myId);
+  if(overflowed){
+    head = `<div class="card ticket finale"><div class="label">Overflow moment · partner restaurant</div><div class="big">Seated next door</div>
+    <p class="sub">This line was too long, so WaitLess sent you to our partner restaurant. Dessert is on the house, your original place was never sold, and you earned <b>${coins} coins</b> for waiting fair.</p></div>`;
+  } else if(state.phase==='finale' || seated){
     head = `<div class="card ticket finale"><div class="label">Your table is ready</div><div class="big">Seated</div>
-    <p class="sub">You waited ${'15'} minutes and earned <b>${coins} coins</b>. That is the whole idea. Waiting paid.</p></div>`;
+    <p class="sub">You waited ${'15'} minutes and earned <b>${coins} coins</b>. That is the whole idea. Waiting paid.</p>
+    <p class="sub"><b>Top 3 on the leaderboard: trade your coins for real candy at the front.</b></p></div>`;
   } else if(pos >= 0){
     head = `<div class="card ticket"><div class="label">Golden ticket · ${esc(myName)}</div>
     <div class="row"><div class="stat"><div class="n">#${pos+1}</div><div class="label">In line</div></div>
@@ -216,6 +221,7 @@ function renderHost(){
         <button class="terra" onclick="hostGame('tap')">Start Game 1 · Tap Frenzy</button>
         <button class="terra" onclick="hostGame('trivia')">Start Game 2 · Queue Trivia</button>
         <button onclick="hostMission()">Send wander mission</button>
+        <button class="terra" onclick="hostOverflow()">Overflow moment · seat 5 at partner</button>
         <button onclick="hostAnnounce()">Announce to every phone</button>
         <button class="ghost" onclick="hostFinale()">Finale · Everyone seated</button>
         <button class="ghost" onclick="hostReset()">Reset room</button>
@@ -247,6 +253,16 @@ const MISSIONS=['Find someone from another group. Ask what they are waiting for 
 let missionIdx=0;
 function hostMission(){ state.mission=MISSIONS[missionIdx++%MISSIONS.length]; feed('Wander mission sent to every phone. 30 coins.'); publishState(); render(); }
 function hostAnnounce(){ const t=prompt('Announcement for every phone:'); if(t){ state.announce=t; feed('Announcement: '+t); publishState(); render(); } }
+function hostOverflow(){
+  if(!state.queue.length){ feed('Overflow moment needs people in the line first.'); publishState(); render(); return; }
+  const pool=[...state.queue].sort(()=>Math.random()-0.5).slice(0,Math.min(5,state.queue.length));
+  const ids=new Set(pool.map(q=>q.id));
+  state.queue=state.queue.filter(q=>!ids.has(q.id));
+  state.overflow=(state.overflow||[]).concat(pool);
+  pool.forEach(q=>{ const sc=state.scores[q.id]||{name:q.name,coins:0}; sc.coins+=50; state.scores[q.id]=sc; });
+  feed('Overflow moment: '+pool.map(q=>q.name).join(', ')+' seated at our partner restaurant, dessert on the house, +50 coins each.');
+  publishState(); render();
+}
 function hostFinale(){
   state.seated = state.seated.concat(state.queue); state.queue = [];
   state.phase = 'finale'; state.game = null;
@@ -254,7 +270,7 @@ function hostFinale(){
   publishState(); render();
 }
 function hostReset(){
-  state = {phase:'lobby', queue:[], scores:{}, feed:[], game:null, seated:[], announce:'', mission:null};
+  state = {phase:'lobby', queue:[], scores:{}, feed:[], game:null, seated:[], overflow:[], announce:'', mission:null};
   publishState(); render();
 }
 render();
