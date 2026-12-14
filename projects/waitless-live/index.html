@@ -61,7 +61,7 @@ const app = document.getElementById('app');
 const myId = localStorage.getItem('wl_id') || Math.random().toString(36).slice(2,9);
 localStorage.setItem('wl_id', myId);
 let myName = localStorage.getItem('wl_name') || '';
-let state = {phase:'lobby', queue:[], scores:{}, feed:[], game:null, seated:[]};
+let state = {phase:'lobby', queue:[], scores:{}, feed:[], game:null, seated:[], announce:'', mission:null};
 let client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {clientId:'wl-'+myId+'-'+Math.random().toString(36).slice(2,6)});
 client.on('connect', ()=>{ client.subscribe(TOPIC+'/state'); client.subscribe(TOPIC+'/event'); render(); });
 client.on('message', (topic, payload)=>{
@@ -148,8 +148,28 @@ function renderGuest(){
       game = `<div class="card"><p class="sub">Trivia done. You earned ${local.triviaScore} coins.</p></div>`;
     }
   }
+
+  const stops = [
+    {name:'Deja Brew', walk:'2 min walk', offer:'Free espresso shot', unlock:8},
+    {name:'Prose & Cons Books', walk:'3 min walk', offer:'10% off, code WANDER', unlock:5},
+    {name:"Sky's Limitless Bar", walk:'4 min walk', offer:'Free mocktail, code WANDER7', unlock:3},
+  ];
+  const myPos = pos>=0 ? pos+1 : 99;
+  let extra = '';
+  if(state.announce) extra += `<div class="card" style="border:2px solid var(--terra)"><div class="label">Host announcement</div><p style="font-size:19px;font-weight:700">${esc(state.announce)}</p></div>`;
+  if(state.mission && !local.missionDone){
+    extra += `<div class="card"><div class="label">Wander mission · 30 coins</div><p class="sub" style="font-size:18px;color:var(--ink)">${esc(state.mission)}</p><button class="terra" onclick="doneMission()">I did it</button></div>`;
+  }
+  if(pos>=0 && state.phase!=='finale'){
+    extra += `<div class="card"><div class="label">Wander nearby · your place is held</div>` +
+      stops.map(st=> myPos<=st.unlock
+        ? `<li style="display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #f0ead8"><span><b>${st.name}</b><br><small>${st.walk}</small></span><span class="pill">${st.offer}</span></li>`
+        : `<li style="display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #f0ead8;opacity:.45"><span><b>${st.name}</b><br><small>${st.walk}</small></span><span>Unlocks at #${st.unlock}</span></li>`).join('') +
+      `<p class="sub" style="margin-top:10px">Head back when we call you. Nearby businesses earn from your wait.</p></div>`;
+    extra += `<div class="card"><div class="label">Tempted?</div><button class="ghost" onclick="skipTemptation()">Pay $20 to skip the line</button><p class="sub" id="skipMsg"></p></div>`;
+  }
   const lb = leaderboard();
-  app.innerHTML = `<h1>WaitLess Live</h1><p class="sub">Room ${ROOM} · the room is the line</p>${head}${game}
+  app.innerHTML = `<h1>WaitLess Live</h1><p class="sub">Room ${ROOM} · the room is the line</p>${head}${extra}${game}
   <div class="card"><div class="label">Leaderboard · waiting pays</div><ul>
   ${lb.map((s,i)=>`<li class="${s.name===myName?'me':''}"><span>${i+1}. ${esc(s.name)}</span><b>${s.coins} coins</b></li>`).join('') || '<li>No coins yet. Games coming.</li>'}
   </ul></div>
@@ -162,6 +182,8 @@ function joinLine(){
   sendEvent({type:'join', id:myId, name:myName});
   render();
 }
+function doneMission(){ local.missionDone=true; sendEvent({type:'score', id:myId, name:myName, coins:30}); render(); }
+function skipTemptation(){ const m=document.getElementById('skipMsg'); if(m) m.innerHTML='No. WaitLess never sells your place. Everyone waits fair, everyone earns. That is the whole point.'; sendEvent({type:'score', id:myId, name:myName, coins:5}); }
 function startTap(){
   local.tapping = true; local.taps = 0; render();
   setTimeout(()=>{
@@ -193,6 +215,8 @@ function renderHost(){
         <button onclick="hostAdvance()">Seat next party (advance line)</button>
         <button class="terra" onclick="hostGame('tap')">Start Game 1 · Tap Frenzy</button>
         <button class="terra" onclick="hostGame('trivia')">Start Game 2 · Queue Trivia</button>
+        <button onclick="hostMission()">Send wander mission</button>
+        <button onclick="hostAnnounce()">Announce to every phone</button>
         <button class="ghost" onclick="hostFinale()">Finale · Everyone seated</button>
         <button class="ghost" onclick="hostReset()">Reset room</button>
       </div>
@@ -219,6 +243,10 @@ function hostGame(type){
   feed(type==='tap' ? 'Game 1 started: Tap Frenzy. Every tap is a coin.' : 'Game 2 started: Queue Trivia.');
   publishState(); render();
 }
+const MISSIONS=['Find someone from another group. Ask what they are waiting for after class. Report back with their name.','Take a photo of the longest line you can see from your seat. No faces needed.','Introduce yourself to the person behind you in this line. You are queue neighbours now.','Predict: how many people are in this line right now? Closest guess wins glory.'];
+let missionIdx=0;
+function hostMission(){ state.mission=MISSIONS[missionIdx++%MISSIONS.length]; feed('Wander mission sent to every phone. 30 coins.'); publishState(); render(); }
+function hostAnnounce(){ const t=prompt('Announcement for every phone:'); if(t){ state.announce=t; feed('Announcement: '+t); publishState(); render(); } }
 function hostFinale(){
   state.seated = state.seated.concat(state.queue); state.queue = [];
   state.phase = 'finale'; state.game = null;
@@ -226,7 +254,7 @@ function hostFinale(){
   publishState(); render();
 }
 function hostReset(){
-  state = {phase:'lobby', queue:[], scores:{}, feed:[], game:null, seated:[]};
+  state = {phase:'lobby', queue:[], scores:{}, feed:[], game:null, seated:[], announce:'', mission:null};
   publishState(); render();
 }
 render();
