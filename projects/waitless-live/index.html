@@ -188,7 +188,7 @@ function joinLine(){
   render();
 }
 function doneMission(){ local.missionDone=true; sendEvent({type:'score', id:myId, name:myName, coins:30}); render(); }
-function skipTemptation(){ const m=document.getElementById('skipMsg'); if(m) m.innerHTML='No. WaitLess never sells your place. Everyone waits fair, everyone earns. That is the whole point.'; sendEvent({type:'score', id:myId, name:myName, coins:5}); }
+function skipTemptation(){ const m=document.getElementById('skipMsg'); if(m) m.innerHTML='Thank you for falling into the trap. We do not do that here. WaitLess never sells your place. Everyone waits fair, everyone earns. +5 coins for testing us.'; sendEvent({type:'score', id:myId, name:myName, coins:5}); }
 function startTap(){
   local.tapping = true; local.taps = 0; render();
   setTimeout(()=>{
