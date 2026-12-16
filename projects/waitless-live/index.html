@@ -137,13 +137,13 @@ function renderGuest(){
   }
   let game = '';
   if(state.game && state.game.type==='tap' && !local.tapping && local.taps===0){
-    game = `<div class="card"><div class="label">Game 1 · Tap Frenzy</div><p class="sub">15 seconds. Every tap is a coin. Ready?</p>
+    game = `<div class="card"><div class="label">Trust · Tap Frenzy while your place is held</div><p class="sub">15 seconds. Every tap is a coin. Ready?</p>
     <button class="terra" onclick="startTap()">Start tapping</button></div>`;
   } else if(local.tapping){
     game = `<div class="card"><button id="tapBtn" onclick="tap()">TAP · ${local.taps}</button></div>`;
   } else if(state.game && state.game.type==='trivia'){
     if(local.triviaIdx===-1){
-      game = `<div class="card"><div class="label">Game 2 · Queue Trivia</div><p class="sub">3 questions about waiting. 20 coins each.</p>
+      game = `<div class="card"><div class="label">Attribution · Queue Trivia, codes prove the visit</div><p class="sub">3 questions about waiting. 20 coins each.</p>
       <button class="terra" onclick="startTrivia()">Play</button></div>`;
     } else if(local.triviaIdx < TRIVIA.length){
       const t = TRIVIA[local.triviaIdx];
@@ -156,17 +156,17 @@ function renderGuest(){
 
   const stops = [
     {name:'Deja Brew', walk:'2 min walk', offer:'Free espresso shot', unlock:8},
-    {name:'Prose & Cons Books', walk:'3 min walk', offer:'10% off, code WANDER', unlock:5},
+    {name:'Prose & Cons Books', walk:'3 min walk', offer:'Verified code, neighbour pays only if you buy', unlock:5},
     {name:"Sky's Limitless Bar", walk:'4 min walk', offer:'Free mocktail, code WANDER7', unlock:3},
   ];
   const myPos = pos>=0 ? pos+1 : 99;
   let extra = '';
   if(state.announce) extra += `<div class="card" style="border:2px solid var(--terra)"><div class="label">Host announcement</div><p style="font-size:19px;font-weight:700">${esc(state.announce)}</p></div>`;
   if(state.mission && !local.missionDone){
-    extra += `<div class="card"><div class="label">Wander mission · 30 coins</div><p class="sub" style="font-size:18px;color:var(--ink)">${esc(state.mission)}</p><button class="terra" onclick="doneMission()">I did it</button></div>`;
+    extra += `<div class="card"><div class="label">Discovery mission · 30 coins</div><p class="sub" style="font-size:18px;color:var(--ink)">${esc(state.mission)}</p><button class="terra" onclick="doneMission()">I did it</button></div>`;
   }
   if(pos>=0 && state.phase!=='finale'){
-    extra += `<div class="card"><div class="label">Wander nearby · your place is held</div>` +
+    extra += `<div class="card"><div class="label">Discovery · wait somewhere better, your place is held</div>` +
       stops.map(st=> myPos<=st.unlock
         ? `<li style="display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #f0ead8"><span><b>${st.name}</b><br><small>${st.walk}</small></span><span class="pill">${st.offer}</span></li>`
         : `<li style="display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #f0ead8;opacity:.45"><span><b>${st.name}</b><br><small>${st.walk}</small></span><span>Unlocks at #${st.unlock}</span></li>`).join('') +
@@ -218,8 +218,8 @@ function renderHost(){
       <div class="card"><div class="label">Join the line</div><div class="qr" id="qr"></div><p class="sub" style="text-align:center">${joinUrl}</p></div>
       <div class="card"><div class="label">Host controls</div>
         <button onclick="hostAdvance()">Seat next party (advance line)</button>
-        <button class="terra" onclick="hostGame('tap')">Start Game 1 · Tap Frenzy</button>
-        <button class="terra" onclick="hostGame('trivia')">Start Game 2 · Queue Trivia</button>
+        <button class="terra" onclick="hostGame('tap')">Start Trust · Tap Frenzy while your place is held</button>
+        <button class="terra" onclick="hostGame('trivia')">Start Attribution · Queue Trivia, codes prove the visit</button>
         <button onclick="hostMission()">Send wander mission</button>
         <button class="terra" onclick="hostOverflow()">Overflow moment · seat 5 at partner</button>
         <button onclick="hostAnnounce()">Announce to every phone</button>
